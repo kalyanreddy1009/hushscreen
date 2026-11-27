@@ -68,6 +68,12 @@
     }
 }
 
+// The video player sits behind the page as the first element of <body>, so this fixed layer would cover the
+// picture. Players mark the document transparent while they are open; never paint the backdrop then.
+.transparentDocument .lg-ambient {
+    display: none !important;
+}
+
 // The page background is opaque by default (_base.scss); while the ambient layer is showing, let it through.
 body:has(> .lg-ambient:not([hidden])) .backgroundContainer {
     background: transparent;

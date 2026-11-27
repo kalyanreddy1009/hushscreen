@@ -187,6 +187,24 @@ describe('ambient background', () => {
         expect(ambient?.hidden).toBe(false);
     });
 
+    it('hides the ambient on the video page when the app navigates without a hashchange', () => {
+        backdrop(URL_A);
+        requestedImage(URL_A).onload?.();
+        const ambient = document.querySelector<HTMLElement>('.lg-ambient');
+        const view = document.createElement('div');
+        document.body.append(view);
+
+        // The app router uses pushState, which fires no hashchange; each new view fires a bubbling viewshow
+        window.history.pushState(null, '', '#/video');
+        view.dispatchEvent(new CustomEvent('viewshow', { bubbles: true }));
+        expect(ambient?.hidden).toBe(true);
+
+        window.history.pushState(null, '', '#/movies');
+        view.dispatchEvent(new CustomEvent('viewshow', { bubbles: true }));
+        expect(ambient?.hidden).toBe(false);
+        view.remove();
+    });
+
     it('hides the ambient on TV layouts outside home', () => {
         document.documentElement.classList.add('layout-tv');
         backdrop(URL_A);

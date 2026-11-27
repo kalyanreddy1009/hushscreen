@@ -362,6 +362,9 @@ export function initAmbient(): void {
     initialised = true;
     document.addEventListener(HERO_CHANGE_EVENT, onHeroChange);
     window.addEventListener('hashchange', syncRouteVisibility);
+    // The app router navigates with pushState (no hashchange); every new view fires a bubbling viewshow
+    document.addEventListener('viewshow', syncRouteVisibility);
+    window.addEventListener('popstate', syncRouteVisibility);
     Events.on(document, EventType.THEME_CHANGE, onThemeChange);
     // A cold load on a sign-in route must not keep a stored backdrop
     // The theme is often applied before this runs (its change event already fired), so restore here too
