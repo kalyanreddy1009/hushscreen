@@ -33,6 +33,8 @@ import LibraryMenu from '../../../scripts/libraryMenu';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../../components/backdrop/backdrop';
 import { pluginManager } from '../../../components/pluginManager';
 import { PluginType } from '../../../types/plugin.ts';
+import { isLiquidGlass } from '../../../themes/liquidglass/isLiquidGlass';
+import { applySkipIcons, doubleTapSeekDirection } from '../../../components/liquidglass/playerControls';
 
 function getOpenedDialog() {
     return document.querySelector('.dialogContainer .dialog.opened');
@@ -1656,6 +1658,10 @@ export default function (view) {
     const headerElement = document.querySelector('.skinHeader');
     const osdBottomElement = view.querySelector('.videoOsdBottom-maincontrols');
 
+    if (isLiquidGlass()) {
+        applySkipIcons(view, userSettings.skipBackLength(), userSettings.skipForwardLength());
+    }
+
     nowPlayingPositionSlider.enableKeyboardDragging();
     nowPlayingVolumeSlider.enableKeyboardDragging();
 
@@ -1809,6 +1815,18 @@ export default function (view) {
                 if (now - lastPointerDown > 300) {
                     lastPointerDown = now;
                     toggleOsd();
+                } else if (isLiquidGlass()) {
+                    const direction = doubleTapSeekDirection(e.clientX, window.innerWidth);
+                    if (direction === 'back') {
+                        playbackManager.rewind(currentPlayer);
+                    } else if (direction === 'forward') {
+                        playbackManager.fastForward(currentPlayer);
+                    }
+                    if (direction) {
+                        showOsd();
+                        // Keep the window open so further quick taps keep seeking
+                        lastPointerDown = now;
+                    }
                 }
 
                 break;

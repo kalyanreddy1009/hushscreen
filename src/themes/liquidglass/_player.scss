@@ -15,6 +15,7 @@ $lg-seek-thumb: 14px;
 $lg-seek-pad: 7px; // half the thumb
 $lg-btn-primary: 48px;
 $lg-btn-tv: 56px;
+$lg-cinema: 'html:not(.layout-tv)';
 
 // ---------------------------------------------------------------------------
 // Show / hide: opacity + translateY(8px). Hide mirrors show using the ease-in curve.
@@ -113,7 +114,7 @@ $lg-btn-tv: 56px;
 // ---------------------------------------------------------------------------
 // Bottom control panel: floating clear glass over the dim layer
 // ---------------------------------------------------------------------------
-.videoOsdBottom .osdControls {
+.layout-tv .videoOsdBottom .osdControls {
     @include glass(clear);
 
     // --lg-dim sits above the blur so controls stay legible over bright video
@@ -505,6 +506,268 @@ $lg-btn-tv: 56px;
 
 .playerStats-stat-label {
     color: var(--lg-text-secondary);
+}
+
+// ---------------------------------------------------------------------------
+// Cinema layout (phone, tablet, desktop; TV keeps the panel above)
+// Full-screen dim layer, centred glass transport, full-width scrubber with the
+// times underneath, small option buttons along the bottom edge.
+// ---------------------------------------------------------------------------
+#{$lg-cinema} .videoOsdBottom {
+    top: 0;
+    padding-top: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+    background:
+        linear-gradient(0deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 26%, rgba(0, 0, 0, 0) 52%),
+        linear-gradient(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.24));
+}
+
+// Hide: the full-screen layer only fades. Nothing inside it may get a transform either: that would make it the
+// containing block of the centred transport, which would then jump to the bottom mid-fade.
+#{$lg-cinema} .videoOsdBottom-hidden {
+    transform: none;
+}
+
+// A will-change: opacity layer is a backdrop root, so the glass circles would blur only the gradient, not the video
+#{$lg-cinema} .videoOsdBottom {
+    will-change: auto;
+}
+
+// The stock stylesheet hides rewind / fast-forward under 50em; here they are the main skip controls on phones.
+// Chapter skips make way instead, so the cluster fits a 320px screen.
+#{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button.btnRewind:not(.hide),
+#{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button.btnFastForward:not(.hide) {
+    display: inline-flex !important;
+}
+
+@media (max-width: 40em), (max-height: 30em) {
+    #{$lg-cinema} .videoOsdBottom .btnPreviousChapter,
+    #{$lg-cinema} .videoOsdBottom .btnNextChapter {
+        display: none !important;
+    }
+}
+
+// Bottom block: no panel, full width up to 80rem, centred
+#{$lg-cinema} .videoOsdBottom .osdControls {
+    // The stock flex-grow: 1 would stretch the block to full height and push the title to the top
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 0 var(--lg-space-2) var(--lg-space-2);
+    background: none;
+    color: var(--lg-text);
+}
+
+#{$lg-cinema} .videoOsdBottom .osdTitle {
+    font-size: var(--lg-type-title2);
+    margin: 0 0 var(--lg-space-1);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+#{$lg-cinema} .videoOsdBottom .osdSecondaryMediaInfo,
+#{$lg-cinema} .videoOsdBottom .osdPositionText,
+#{$lg-cinema} .videoOsdBottom .osdDurationText,
+#{$lg-cinema} .videoOsdBottom .osdTimeText {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+// Scrubber row: scrubber on its own full line, elapsed left and remaining right beneath it
+#{$lg-cinema} .videoOsdBottom .osdControls > div[dir='ltr'] {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 2px;
+}
+
+#{$lg-cinema} .videoOsdBottom .osdControls > div[dir='ltr'] .sliderContainer {
+    order: -1;
+    flex: 0 0 100%;
+    margin: var(--lg-space-2) 0 0 !important;
+}
+
+#{$lg-cinema} .videoOsdBottom .osdControls > div[dir='ltr'] .osdPositionText,
+#{$lg-cinema} .videoOsdBottom .osdControls > div[dir='ltr'] .osdDurationText {
+    margin: 0 !important;
+}
+
+#{$lg-cinema} .videoOsdBottom .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+}
+
+// Centred transport: absolutely placed in the full-screen layer
+#{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: var(--lg-space-6);
+    pointer-events: auto;
+
+    @media (max-width: 40em) {
+        gap: var(--lg-space-4);
+    }
+}
+
+#{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button {
+    @include glass(clear);
+
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0;
+
+    .material-icons {
+        font-size: 2rem;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+    }
+
+    &:active:not(:disabled) {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    @media (max-width: 40em) {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        min-height: 52px;
+
+        .material-icons {
+            font-size: 1.75rem;
+        }
+    }
+}
+
+#{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button.btnPause {
+    width: 84px;
+    height: 84px;
+    min-width: 84px;
+    min-height: 84px;
+
+    .material-icons {
+        font-size: 3rem;
+    }
+
+    @media (max-width: 40em) {
+        width: 72px;
+        height: 72px;
+        min-width: 72px;
+        min-height: 72px;
+
+        .material-icons {
+            font-size: 2.6rem;
+        }
+    }
+}
+
+// Short screens (a phone held sideways): a compact bottom block and the transport raised above it
+@media (max-height: 30em) {
+    #{$lg-cinema} .videoOsdBottom {
+        padding-bottom: max(env(safe-area-inset-bottom), var(--lg-space-2));
+    }
+
+    #{$lg-cinema} .videoOsdBottom .osdSecondaryMediaInfo {
+        display: none;
+    }
+
+    #{$lg-cinema} .videoOsdBottom .osdMainTextContainer {
+        margin-bottom: 0;
+    }
+
+    #{$lg-cinema} .videoOsdBottom .osdControls .osdTitle {
+        font-size: var(--lg-type-headline);
+    }
+
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] {
+        top: 38%;
+        gap: var(--lg-space-4);
+    }
+
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        min-height: 52px;
+
+        .material-icons {
+            font-size: 1.75rem;
+        }
+    }
+
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button.btnPause {
+        width: 72px;
+        height: 72px;
+        min-width: 72px;
+        min-height: 72px;
+
+        .material-icons {
+            font-size: 2.6rem;
+        }
+    }
+}
+
+// Narrowest phones: five transport buttons (previous, back, play, forward, next) must fit 320px
+@media (max-width: 24em) {
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] {
+        gap: var(--lg-space-2);
+    }
+
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        min-height: 48px;
+    }
+
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button.btnPause {
+        width: 64px;
+        height: 64px;
+        min-width: 64px;
+        min-height: 64px;
+    }
+}
+
+// Option row: "ends at" text on the left, option buttons on the right
+#{$lg-cinema} .videoOsdBottom .buttons {
+    justify-content: flex-end;
+    gap: var(--lg-space-1);
+    padding-top: var(--lg-space-1);
+}
+
+#{$lg-cinema} .videoOsdBottom .osdTimeText {
+    margin-inline-end: auto;
+}
+
+// Accessibility: opaque centre buttons when transparency is reduced or contrast is raised
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button {
+        background-color: var(--lg-glass-solid);
+        backdrop-filter: none;
+    }
+}
+
+@media (prefers-contrast: more) {
+    #{$lg-cinema} .videoOsdBottom .buttons > div[dir='ltr'] button {
+        border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    #{$lg-cinema} .videoOsdBottom {
+        background:
+            linear-gradient(0deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 26%, rgba(0, 0, 0, 0) 52%),
+            linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45));
+    }
 }
 
 // Seek track grows 4px -> 6px on hover/focus (kept last so it outranks the compact now-playing rules above)
