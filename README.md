@@ -6,15 +6,47 @@
 
 <p align="center"><strong>A calm, cinematic web client for Jellyfin servers.</strong></p>
 
+<img src="docs/screenshots/home.webp" alt="Home screen with a full-width featured film and frosted glass header" width="100%">
+
 HushScreen is based on Jellyfin Web 10.11.11. It is not affiliated with or endorsed by the Jellyfin project. It works with Jellyfin server 10.11.x.
 
-## Features
+## Highlights
 
-- **Glass theme.** A glass-material theme, Hush Glass (theme id `liquidglass`), with a full-bleed home hero and a redesigned details page.
-- **Background trailers.** After you rest on a title for about 7 seconds, a muted trailer fades in place of the backdrop. This works on the details page, the home hero, and the focused card on TV layouts. Trailers stay off when reduced motion is on, when Save-Data is on, or when the browser tab is hidden.
-- **Personal home rows.** Rows such as Because You Watched, Because You Liked, Top Picks for You, Highly Rated, Not Yet Watched, and New in Your Genres. They are built from your play history and the server's similar-items data.
-- **Quality badges.** Badges for video and audio formats, using the official format logos. Supported formats include Dolby Vision, HDR, Dolby Atmos, Dolby TrueHD, Dolby Digital, Dolby Digital Plus, DTS, and DTS-HD Master Audio.
-- **TV layout.** Layout and focus refinements for TV screens.
+### Glass theme
+
+The Hush Glass theme (theme id `liquidglass`) puts a frosted glass header and tab bar over a blurred backdrop taken from the artwork. The home screen above shows it.
+
+### Background trailers
+
+After you rest on a title for about 7 seconds, a muted trailer fades in behind it. This works on the details page, the home hero, and the focused card on TV layouts. Trailers stay off when reduced motion is on, when Save-Data is on, or when the browser tab is hidden.
+
+<img src="docs/screenshots/trailer.webp" alt="A film's details page where the backdrop gives way to its muted trailer" width="100%">
+
+### Personal home rows
+
+Rows such as Because You Watched, Because You Liked, Top Picks for You, Highly Rated Not Yet Watched, and New in Your Genres. They are built from your play history and the server's similar-items data.
+
+<img src="docs/screenshots/rows.webp" alt="Home screen rows of film cards in glass frames, including Highly Rated Not Yet Watched" width="100%">
+
+### Details and quality badges
+
+The details page is redesigned. Badges show the video and audio formats of a file, using the official format logos. Supported formats include Dolby Vision, HDR, Dolby Atmos, Dolby TrueHD, Dolby Digital, Dolby Digital Plus, DTS, and DTS-HD Master Audio.
+
+<img src="docs/screenshots/details.webp" alt="Redesigned details page with a full-bleed backdrop, a title logo, a frosted header, and format badges" width="100%">
+
+### Cinematic player
+
+Full-screen controls fade in over the film. A large play or pause button sits in the centre, with skip back and skip forward buttons that match your skip settings. The scrubber shows the times below it. On touch screens, double-tap the left or right third of the screen to skip.
+
+<img src="docs/screenshots/player.webp" alt="Full-screen video player with centred playback controls and a scrubber over the film" width="100%">
+
+### Phone and TV
+
+Layouts adapt to phones, with a floating tab bar, and to TV screens, with focus refinements for remote-control navigation.
+
+<p align="center">
+<img src="docs/screenshots/phone.webp" alt="HushScreen on a phone, showing a film details page with a floating top bar and a floating bottom tab bar" width="300">
+</p>
 
 ## Requirements
 
@@ -122,6 +154,7 @@ Most new code belongs under the appropriate app directory unless it is common or
 
 - Background trailers load only when a trailer is about to play. The YouTube IFrame Player API script loads from `www.youtube.com`, and the player itself loads from `www.youtube-nocookie.com`.
 - HushScreen adds no other third-party requests. Its other data comes from your own Jellyfin server.
+- Screenshots show film artwork and trailer footage for illustration only. They belong to their owners.
 
 ## Credits
 
