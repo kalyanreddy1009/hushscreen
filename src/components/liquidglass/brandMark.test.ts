@@ -3,9 +3,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { BRAND_NAME, renderBrandLockup, renderBrandMark } from './brandMark';
+import { BRAND_LIT, BRAND_LIT_ON_LIGHT, BRAND_NAME, renderBrandLockup, renderBrandMark, renderBrandMarkBody, renderBrandWordmark } from './brandMark';
 
-const MARK_SVG = resolve(__dirname, '../../assets/img/brand/mark.svg');
+const BRAND_DIR = resolve(__dirname, '../../assets/img/brand');
+const INDEX_HTML = resolve(__dirname, '../../index.html');
 
 function ids(markup: string): string[] {
     return Array.from(markup.matchAll(/\sid="([^"]+)"/g), (match) => match[1]);
@@ -18,24 +19,15 @@ describe('renderBrandMark', () => {
         expect(markup.match(/<svg\b/g)).toHaveLength(1);
         expect(markup).toContain('width="96"');
         expect(markup).toContain('height="96"');
-        expect(markup).toContain('viewBox="0 0 512 512"');
+        expect(markup).toContain('viewBox="0 0 64 64"');
     });
 
-    it('gives two marks with different prefixes no shared id', () => {
-        const first = ids(renderBrandMark({ size: 40, idPrefix: 'a' }));
-        const second = ids(renderBrandMark({ size: 40, idPrefix: 'b' }));
+    it('stays flat: two doors and one light, with no filters, gradients or ids to collide', () => {
+        const markup = renderBrandMark({ size: 40 });
 
-        expect(first.length).toBeGreaterThan(0);
-        expect(first.filter((id) => second.includes(id))).toEqual([]);
-        expect(new Set(first).size).toBe(first.length);
-    });
-
-    it('references only ids it defines', () => {
-        const markup = renderBrandMark({ size: 40, idPrefix: 'x' });
-        const defined = ids(markup);
-        const used = Array.from(markup.matchAll(/url\(#([^)]+)\)/g), (match) => match[1]);
-
-        expect(used.every((id) => defined.includes(id))).toBe(true);
+        expect(markup.match(/<path\b/g)).toHaveLength(3);
+        expect(markup).not.toMatch(/<(filter|linearGradient|radialGradient)\b/);
+        expect(ids(markup)).toEqual([]);
     });
 
     it('adds hs-animate only when animated', () => {
@@ -44,18 +36,44 @@ describe('renderBrandMark', () => {
         expect(renderBrandMark({ size: 40, animated: true })).toContain('hs-animate');
     });
 
-    it('drops the floor reflection in the simple variant', () => {
-        expect(renderBrandMark({ size: 16 })).toContain('-refl)');
-        expect(renderBrandMark({ size: 16, simple: true })).not.toContain('-refl)');
+    it('keeps the doors and changes only the light in the simple variant', () => {
+        const doors = (markup: string) => markup.match(/<path class="hs-slab[^>]+>/g);
+        const full = renderBrandMark({ size: 16 });
+        const simple = renderBrandMark({ size: 16, simple: true });
+
+        expect(doors(simple)).toEqual(doors(full));
+        expect(simple).not.toBe(full);
     });
 
-    it('matches the geometry of src/assets/img/brand/mark.svg', () => {
-        const file = readFileSync(MARK_SVG, 'utf8').trim();
+    it('takes the doors from currentColor and the light from the lit option', () => {
+        expect(renderBrandMark({ size: 40 })).toContain(`fill="${BRAND_LIT}"`);
+        expect(renderBrandMark({ size: 40, lit: BRAND_LIT_ON_LIGHT })).toContain(`fill="${BRAND_LIT_ON_LIGHT}"`);
+        expect(renderBrandMark({ size: 40 }).match(/fill="currentColor"/g)).toHaveLength(2);
+    });
+});
 
-        expect(file).toBe(renderBrandMark({ size: 512, idPrefix: 'hs' }));
-        for (const points of ['140,76 372,76 304,114 208,114', '131,82 140,76 124,446 115,440', '304,114 372,76 388,446 304,404']) {
-            expect(file).toContain(`points="${points}"`);
-        }
+describe('generated files', () => {
+    it.each(['mark.svg', 'icon.svg'])('%s holds the current artwork', (file) => {
+        expect(readFileSync(resolve(BRAND_DIR, file), 'utf8')).toContain(renderBrandMarkBody());
+    });
+
+    it('index.html holds the current splash lockup', () => {
+        expect(readFileSync(INDEX_HTML, 'utf8')).toContain(renderBrandLockup({ markSize: 120, animated: true, idPrefix: 'hss' }));
+    });
+});
+
+describe('renderBrandWordmark', () => {
+    it('draws every letter of the name', () => {
+        expect(renderBrandWordmark().match(/<path\b/g)).toHaveLength(BRAND_NAME.length);
+        expect(renderBrandWordmark()).not.toContain('undefined');
+    });
+
+    it('references only ids it defines, and prefixes keep two wordmarks apart', () => {
+        const markup = renderBrandWordmark('x');
+        const used = Array.from(markup.matchAll(/url\(#([^)]+)\)/g), (match) => match[1]);
+
+        expect(used).toEqual(ids(markup));
+        expect(ids(markup)).not.toEqual(ids(renderBrandWordmark('y')));
     });
 });
 
@@ -64,10 +82,10 @@ describe('renderBrandLockup', () => {
         const markup = renderBrandLockup({ markSize: 64 });
 
         expect(markup.startsWith('<span class="hs-lockup"')).toBe(true);
-        expect(markup).toContain(`<span class="hs-wordmark">${BRAND_NAME}</span>`);
-        expect(BRAND_NAME).toBe('HushScreen');
-        expect(markup.match(/<svg\b/g)).toHaveLength(1);
+        expect(markup.match(/<svg\b/g)).toHaveLength(2);
+        expect(markup).toContain('class="hs-wordmark"');
         expect(markup).toContain('width="64"');
+        expect(BRAND_NAME).toBe('HushScreen');
     });
 
     it('animates both lockup and mark only when asked', () => {
@@ -75,7 +93,7 @@ describe('renderBrandLockup', () => {
         expect(renderBrandLockup({ markSize: 64, animated: true }).match(/hs-animate/g)).toHaveLength(2);
     });
 
-    it('forwards idPrefix to the mark', () => {
-        expect(ids(renderBrandLockup({ markSize: 64, idPrefix: 'splash' })).every((id) => id.startsWith('splash-'))).toBe(true);
+    it('forwards idPrefix to the cut-out mask', () => {
+        expect(ids(renderBrandLockup({ markSize: 64, idPrefix: 'splash' }))).toEqual(['splash-cut']);
     });
 });

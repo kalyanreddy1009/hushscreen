@@ -1,10 +1,20 @@
-<h1 align="center">HushScreen</h1>
+<div align="center">
 
-<p align="center">
-<img src="src/assets/img/brand/icon-transparent.png" alt="HushScreen logo" width="96"/>
+<img src="docs/assets/banner.webp" width="100%" alt="The HushScreen name across a misty plain at dawn. Two tall doors of smoked glass stand open with blue light along their hinges. Between them a giant curved screen shows the sun breaking over the edge of a planet, and a small figure looks on.">
+
+<h1>HushScreen</h1>
+
+<p><strong>A calm, cinematic web client for Jellyfin servers.</strong></p>
+
+<p>
+<a href="#highlights"><b>Highlights</b></a> ·
+<a href="#install"><b>Install</b></a> ·
+<a href="#development"><b>Development</b></a> ·
+<a href="#privacy"><b>Privacy</b></a> ·
+<a href="#license-and-trademarks"><b>License</b></a>
 </p>
 
-<p align="center"><strong>A calm, cinematic web client for Jellyfin servers.</strong></p>
+</div>
 
 <img src="docs/screenshots/home.webp" alt="Home screen with a full-width featured film and frosted glass header" width="100%">
 
