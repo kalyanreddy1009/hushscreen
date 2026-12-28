@@ -1,5 +1,5 @@
 /**
- * Render the HushScreen brand assets (glass doorway mark, app icons, banners) into src/assets/img/brand/.
+ * Render the HushScreen brand assets (mark, app icons, banners, README artwork) from one source.
  *
  * The artwork lives in src/components/liquidglass/brandMark.ts (single source of truth, imported here through
  * Node's built-in TypeScript type stripping, so Node 22.18+ is required). This script:
@@ -7,13 +7,15 @@
  *   2. screenshots inline-SVG pages with a locally installed Chromium browser (headless, transparent background,
  *      exact pixel sizes) to produce every PNG, plus favicon-16/32/48 sources in a temp directory,
  *   3. rewrites the splash markup in src/index.html so it matches the artwork.
- * The wordmark is Noto Sans 500 (SIL OFL 1.1) from node_modules/@fontsource/noto-sans, embedded in each page.
  *
  * Usage (from the repository root, after `npm ci`):
- *   node scripts/brand/render_brand.mjs                      render everything
+ *   node scripts/brand/render_brand.mjs                      render everything except the scene
  *   node scripts/brand/render_brand.mjs --preview <dir>      also write splash animation frames (PNG) into <dir>
  *   node scripts/brand/render_brand.mjs --only icon,banner   limit to groups: icon, touch, favicon, banner (each
  *                                                            browser launch takes ~10 s on some machines)
+ *   node scripts/brand/render_brand.mjs --scene <in.png> <out.png> <left> <top> <right> <bottom>
+ *                                                            only draw the name over a render_scene.py picture; the
+ *                                                            four numbers are the "screen" line that script prints
  * Add --disable-warning=MODULE_TYPELESS_PACKAGE_JSON after `node` to silence the .ts import notice.
  *   python scripts/brand/pack_favicon.py                     then pack favicon.ico from the temp favicon PNGs
  *
@@ -30,22 +32,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import * as sass from 'sass';
 
-import { BRAND_NAME, renderBrandLockup, renderBrandMark, renderBrandMarkBody } from '../../src/components/liquidglass/brandMark.ts';
+import {
+    BRAND_LIT, BRAND_LIT_ON_LIGHT, BRAND_NAME, renderBrandLetters, renderBrandLockup, renderBrandMarkBody, WORDMARK_CARD_X, WORDMARK_HEIGHT, WORDMARK_WIDTH
+} from '../../src/components/liquidglass/brandMark.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'src', 'assets', 'img', 'brand');
-const FONT = join(ROOT, 'node_modules', '@fontsource', 'noto-sans', 'files', 'noto-sans-latin-500-normal.woff');
 const FAVICON_DIR = join(tmpdir(), 'hushscreen-brand-favicon');
 
-const TILE_TOP_LEFT = '#5E544D';
-const TILE_BOTTOM_RIGHT = '#2E2723';
+const TILE_TOP = '#1F2C32';
+const TILE_BOTTOM = '#0A0E10';
 const TILE_RADIUS = 0.22;
-const MARK_SCALE = 0.853; // mark art is 360 of 512 tall: 0.853 makes it ~60% of the tile
-const FAVICON_MARK_SCALE = { 16: 1, 32: 0.92, 48: 0.8 };
-const WORDMARK_LIGHT = '#F3EDE4';
-const WORDMARK_DARK = '#1F1B18';
-const BANNER = { width: 1302, height: 378, markSize: 376 };
-const SPLASH_MARK = 160;
+const MARK_SHARE = 0.6; // the mark's canvas as a share of the tile
+const FAVICON_MARK_SHARE = { 16: 0.86, 32: 0.76, 48: 0.68 };
+const INK_LIGHT = '#F1F3F3';
+const INK_DARK = '#11171A';
+const NAME_IN_SCENE = '#FFFFFF';
+const BANNER = { width: 1302, height: 216, markSize: 190 };
+const SPLASH_MARK = 120;
 
 const BROWSERS = [
     process.env.CHROME_PATH,
@@ -72,18 +76,12 @@ const browser = findBrowser();
 const workDir = mkdtempSync(join(tmpdir(), 'hushscreen-brand-'));
 let pageCount = 0;
 
-function fontFace() {
-    const data = readFileSync(FONT).toString('base64');
-    return `@font-face{font-family:'Noto Sans';font-weight:500;src:url(data:font/woff;base64,${data}) format('woff')}`;
-}
-
 function compile(scssPath) {
     return sass.compile(join(ROOT, scssPath), { style: 'compressed', loadPaths: [join(ROOT, 'src')] }).css;
 }
 
 function page(body, { css = '', script = '' } = {}) {
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${fontFace()}
-html,body{margin:0;padding:0;background:transparent;overflow:hidden}${css}</style></head><body>${body}${script}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}${css}</style></head><body>${body}${script}</body></html>`;
 }
 
 /** Screenshot an HTML string at exactly width x height (CSS px, device scale 1) with a transparent background. */
@@ -125,39 +123,57 @@ function squirclePath(size, inset, radiusRatio) {
     return 'M' + coords.join(' L') + ' Z';
 }
 
-/** Icon artwork on a 512 viewBox. `rounded` = tile with rim and shadow on transparent; otherwise full-bleed opaque. */
-function iconSvg({ rounded, markScale = MARK_SCALE, simple = false }) {
-    const p = 'hi';
-    const tile = squirclePath(512, 0, TILE_RADIUS);
-    const rim = squirclePath(512, 1.5, TILE_RADIUS);
-    const mark = `<g transform="translate(256 256) scale(${markScale}) translate(-256 -256)">${renderBrandMarkBody(p, simple)}</g>`;
-    const grad = `<linearGradient id="${p}-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${TILE_TOP_LEFT}"/><stop offset="1" stop-color="${TILE_BOTTOM_RIGHT}"/></linearGradient>`;
-    if (!rounded) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>${grad}</defs>`
-            + `<rect width="512" height="512" fill="url(#${p}-tile)"/>${mark}</svg>`;
-    }
-    const rimWidth = simple ? 14 : 2;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>${grad}`
-        + `<linearGradient id="${p}-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8D6BC" stop-opacity="1"/><stop offset="0.35" stop-color="#D8C3A5" stop-opacity="0.9"/><stop offset="1" stop-color="#D8C3A5" stop-opacity="0.85"/></linearGradient>`
-        + `<radialGradient id="${p}-sheen" cx="0.3" cy="0" r="0.9"><stop offset="0" stop-color="#FFF4E2" stop-opacity="0.14"/><stop offset="1" stop-color="#FFF4E2" stop-opacity="0"/></radialGradient>`
-        + `<filter id="${p}-shadow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${simple ? 6 : 12}"/></filter>`
-        + `<clipPath id="${p}-clip"><path d="${tile}"/></clipPath></defs>`
-        + `<path d="${tile}" fill="url(#${p}-tile)"/>`
-        + `<g clip-path="url(#${p}-clip)"><path d="${tile}" fill="url(#${p}-sheen)"/>`
-        + `<path d="${tile}" fill="none" stroke="#000" stroke-opacity="0.4" stroke-width="30" transform="translate(0 6)" filter="url(#${p}-shadow)"/></g>`
-        + `${mark}<path d="${rim}" fill="none" stroke="url(#${p}-rim)" stroke-width="${rimWidth}"/></svg>`;
+/** Icon artwork on a 512 viewBox. `rounded` = squircle tile on transparent; otherwise full-bleed opaque. */
+function iconSvg({ rounded, markShare = MARK_SHARE, simple = false }) {
+    const size = 512 * markShare;
+    const offset = (512 - size) / 2;
+    const tile = rounded ? `<path d="${squirclePath(512, 0, TILE_RADIUS)}" fill="url(#hi-tile)"/>` : '<rect width="512" height="512" fill="url(#hi-tile)"/>';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" color="${INK_LIGHT}">`
+        + `<defs><linearGradient id="hi-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TILE_TOP}"/><stop offset="1" stop-color="${TILE_BOTTOM}"/></linearGradient></defs>`
+        + `${tile}<g transform="translate(${offset} ${offset}) scale(${size / 64})">${renderBrandMarkBody(simple)}</g></svg>`;
+}
+
+/** The bare mark as a file of its own: it follows the viewer's light or dark scheme. */
+function markSvg() {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="${BRAND_NAME}">`
+        + `<style>svg{color:${INK_DARK}}.hs-light{fill:${BRAND_LIT_ON_LIGHT}}@media (prefers-color-scheme:dark){svg{color:${INK_LIGHT}}.hs-light{fill:${BRAND_LIT}}}</style>`
+        + `${renderBrandMarkBody()}</svg>`;
 }
 
 function iconPage(svg, size) {
     return page(svg.replace('width="512" height="512"', `width="${size}" height="${size}"`));
 }
 
-function bannerPage(wordmarkColor, css) {
-    const lockup = renderBrandLockup({ markSize: BANNER.markSize, idPrefix: 'hb' });
+function bannerPage(ink, lit, css) {
+    const lockup = renderBrandLockup({ markSize: BANNER.markSize, idPrefix: 'hb', lit });
     return page(
         `<div class="stage">${lockup}</div>`,
-        { css: `${css}.stage{width:${BANNER.width}px;height:${BANNER.height}px;display:flex;align-items:center;justify-content:center}.hs-lockup{color:${wordmarkColor}}` }
+        { css: `${css}.stage{width:${BANNER.width}px;height:${BANNER.height}px;display:flex;align-items:center;justify-content:center}.hs-lockup{color:${ink}}` }
     );
+}
+
+/** The name over a rendered scene: SCREEN fills the foot of the lit screen, HUSH stands in the mist to its left. */
+function shootScene(source, target, [left, , right, bottom]) {
+    const data = readFileSync(source);
+    const width = data.readUInt32BE(16); // PNG header
+    const height = data.readUInt32BE(20);
+    const { first, second, strokeWidth } = renderBrandLetters();
+    const scale = (right - left) * width / (WORDMARK_WIDTH - WORDMARK_CARD_X);
+    const x = left * width - WORDMARK_CARD_X * scale;
+    const y = bottom * height - WORDMARK_HEIGHT * scale;
+    const css = `svg{display:block}.name{fill:none;stroke:${NAME_IN_SCENE};stroke-width:${strokeWidth};filter:drop-shadow(0 0 9px rgba(225,240,248,.55))}`;
+    shoot(page(`<svg width="${width}" height="${height}"><image href="data:image/png;base64,${data.toString('base64')}" width="${width}" height="${height}"/>`
+        + `<g class="name" transform="translate(${x} ${y}) scale(${scale})">${first}${second}</g></svg>`, { css }), width, height, target);
+}
+
+function runScene(args) {
+    const [source, target, ...screen] = args;
+    const shares = screen.map(Number);
+    if (!source || !target || shares.length !== 4 || shares.some(Number.isNaN)) {
+        throw new Error('--scene needs <in.png> <out.png> <left> <top> <right> <bottom>');
+    }
+    shootScene(resolve(source), resolve(target), shares);
+    rmSync(workDir, { recursive: true, force: true });
 }
 
 function splashBlock() {
@@ -187,6 +203,12 @@ function previewFrames(dir) {
 }
 
 function main() {
+    const sceneIdx = process.argv.indexOf('--scene');
+    if (sceneIdx > -1) {
+        runScene(process.argv.slice(sceneIdx + 1));
+        return;
+    }
+
     const previewIdx = process.argv.indexOf('--preview');
     const previewDir = previewIdx > -1 ? resolve(process.argv[previewIdx + 1] ?? '') : null;
     if (previewIdx > -1 && !process.argv[previewIdx + 1]) throw new Error('--preview needs a directory');
@@ -195,7 +217,7 @@ function main() {
     const want = (group) => !only || only.includes(group);
 
     mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, 'mark.svg'), `${renderBrandMark({ size: 512, idPrefix: 'hs' })}
+    writeFileSync(join(OUT, 'mark.svg'), `${markSvg()}
 `);
     const rounded = iconSvg({ rounded: true });
     writeFileSync(join(OUT, 'icon.svg'), `${rounded}
@@ -211,14 +233,14 @@ function main() {
     if (want('favicon')) {
         mkdirSync(FAVICON_DIR, { recursive: true });
         for (const size of [16, 32, 48]) {
-            const svg = iconSvg({ rounded: true, markScale: FAVICON_MARK_SCALE[size], simple: size < 48 });
+            const svg = iconSvg({ rounded: true, markShare: FAVICON_MARK_SHARE[size], simple: size < 48 });
             shoot(iconPage(svg, size), size, size, join(FAVICON_DIR, `favicon-${size}.png`));
         }
     }
     if (want('banner')) {
         const css = compile('src/themes/liquidglass/_brand.scss');
-        shoot(bannerPage(WORDMARK_LIGHT, css), BANNER.width, BANNER.height, join(OUT, 'banner-light.png'));
-        shoot(bannerPage(WORDMARK_DARK, css), BANNER.width, BANNER.height, join(OUT, 'banner-dark.png'));
+        shoot(bannerPage(INK_LIGHT, BRAND_LIT, css), BANNER.width, BANNER.height, join(OUT, 'banner-light.png'));
+        shoot(bannerPage(INK_DARK, BRAND_LIT_ON_LIGHT, css), BANNER.width, BANNER.height, join(OUT, 'banner-dark.png'));
     }
 
     syncSplash();
